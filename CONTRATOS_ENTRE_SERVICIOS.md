@@ -134,7 +134,7 @@ sequenceDiagram
 
 ## 2. Token técnico de servicio
 
-Turnos **no reenvía el JWT del usuario** al catálogo: firma un token propio, de vida corta, que identifica al
+Turnos **no reenvía el JWT del usuario** al catálogo: firma un token propio, de vida acotada, que identifica al
 servicio (DPT-16 de turnos, DP-06 del catálogo). Así el catálogo distingue una llamada de turnos de una de la app,
 y un token de usuario robado no sirve para el endpoint de servicio.
 
@@ -145,15 +145,19 @@ y un token de usuario robado no sirve para el endpoint de servicio.
 | `aud` | `["catalogo-service"]` | sí, que lo contenga |
 | `auth` | `ROLE_SERVICE` | sí, y **ningún rol de usuario** (`ROLE_USER`, `ROLE_ADMIN`) |
 | `iat` | el instante de emisión | sí, presente y a lo sumo 60 s en el futuro |
-| `exp` | `iat` + la vida configurada | sí, presente, y `exp − iat` de hasta 5 minutos |
+| `exp` | `iat` + la vida configurada (5 min por defecto) | sí, presente, y `exp − iat` de hasta 24 horas |
 
 - **Quién lo firma:** turnos (`ServiceTokenIssuer`), con HS512 y la **misma clave** que los tokens de usuario
   (`JWT_BASE64_SECRET`, en el entorno de los dos servicios, nunca en el código). Uno nuevo por pedido: firmar
   cuesta unos 12 µs, contra cientos de milisegundos de red.
-- **Vida:** configurable con `SERVICE_TOKEN_LIFETIME` (por defecto 5 min), validada al arrancar entre 30 s y
-  5 min. **Con más de 5 minutos, turnos no arranca:** el catálogo respondería `403` a cada pedido.
+- **Vida:** en turnos, configurable con `SERVICE_TOKEN_LIFETIME` (por defecto 5 min), validada al arrancar
+  entre 30 s y 5 min: con más de 5 minutos, turnos no arranca. El catálogo acepta hasta **24 horas** (catálogo
+  #40, ADR 0007): el margen es para poder probar el endpoint de servicio a mano (Postman, curl) sin firmar un
+  token cada 5 minutos, acordado con el profesor. Lo que emite turnos siempre entra; con más de 24 horas, el
+  catálogo responde `403`. Lo que se resigna: un token de servicio copiado sirve hasta 24 horas en vez de 5
+  minutos; la firma, el `aud`, el `iss` y el rol siguen limitándolo al endpoint de servicio.
 - **Qué valida el catálogo:** primero el decoder (firma, vigencia y que traiga `exp`; si no, `401`); después la
-  regla del endpoint (`ServiceTokenAuthorizationManager`: rol, `aud`, `iss` y vida corta; si no, `403`). Las
+  regla del endpoint (`ServiceTokenAuthorizationManager`: rol, `aud`, `iss` y vida acotada; si no, `403`). Las
   reglas de servicio son de **autorización** y no del decoder: puestas en el decoder darían `401` y además
   rechazarían los tokens de usuario, que no traen `aud` ni `iss`.
 - **Por qué turnos rechaza sus propios tokens de servicio:** con la clave compartida, la firma prueba quién lo
@@ -162,7 +166,7 @@ y un token de usuario robado no sirve para el endpoint de servicio.
   servicio nunca sirve como token de usuario, ni al revés.
 - **Nunca se loguea** ni llega a la app.
 
-Limitación documentada (ADR 0003 de los dos servicios): con HS512, la vida corta acota un **token** filtrado, no
+Limitación documentada (ADR 0003 de los dos servicios): con HS512, la vida acotada limita un **token** filtrado, no
 una **clave** filtrada; con la clave se puede firmar cualquier token. RS256 (turnos firma con la privada, el
 catálogo valida con la pública) se descartó por costo.
 
