@@ -1,0 +1,442 @@
+{
+	"info": {
+		"_postman_id": "74fac867-00e0-4f21-bea4-44da43bcc440",
+		"name": "Catalogo",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Errores",
+			"item": [
+				{
+					"name": "Sin token",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{catalogo}}/api/categories",
+							"host": [
+								"{{catalogo}}"
+							],
+							"path": [
+								"api",
+								"categories"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Validación búsqueda",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{catalogo}}/api/professionals?from=10:00&page=-1",
+							"host": [
+								"{{catalogo}}"
+							],
+							"path": [
+								"api",
+								"professionals"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "10:00"
+								},
+								{
+									"key": "page",
+									"value": "-1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Servicio en endpoint de usuario",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{serviceToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{catalogo}}/api/categories",
+							"host": [
+								"{{catalogo}}"
+							],
+							"path": [
+								"api",
+								"categories"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Usuario en la agenda",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{catalogo}}/api/service/professionals/201/agenda",
+							"host": [
+								"{{catalogo}}"
+							],
+							"path": [
+								"api",
+								"service",
+								"professionals",
+								"201",
+								"agenda"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Modo inválido",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{catalogo}}/api/admin/sync?mode=snapshot",
+							"host": [
+								"{{catalogo}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"sync"
+							],
+							"query": [
+								{
+									"key": "mode",
+									"value": "snapshot"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Profesional inexistente",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{serviceToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{catalogo}}/api/service/professionals/999999/agenda",
+							"host": [
+								"{{catalogo}}"
+							],
+							"path": [
+								"api",
+								"service",
+								"professionals",
+								"999999",
+								"agenda"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Login",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"  pm.environment.set(\"userToken\", pm.response.json().id_token);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{ \"username\": \"{{loginA}}\", \"password\": \"{{claveA}}\" }",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{turnos}}/api/authenticate",
+					"host": [
+						"{{turnos}}"
+					],
+					"path": [
+						"api",
+						"authenticate"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Categorías",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/categories",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"categories"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Categorías habilitadas",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/categories?enabled=true",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"categories"
+					],
+					"query": [
+						{
+							"key": "enabled",
+							"value": "true"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Buscar",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/professionals?name=luciana&page=0&size=5",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"professionals"
+					],
+					"query": [
+						{
+							"key": "name",
+							"value": "luciana"
+						},
+						{
+							"key": "page",
+							"value": "0"
+						},
+						{
+							"key": "size",
+							"value": "5"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Buscar por disponibilidad",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/professionals?day=MONDAY&from=10:00&to=12:00",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"professionals"
+					],
+					"query": [
+						{
+							"key": "day",
+							"value": "MONDAY"
+						},
+						{
+							"key": "from",
+							"value": "10:00"
+						},
+						{
+							"key": "to",
+							"value": "12:00"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Estado",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/sync/status",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"sync",
+						"status"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Sincronizar",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/admin/sync",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"admin",
+						"sync"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Sincronizar con snapshot",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/admin/sync?mode=SNAPSHOT",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"admin",
+						"sync"
+					],
+					"query": [
+						{
+							"key": "mode",
+							"value": "SNAPSHOT"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Agenda",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{serviceToken}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{catalogo}}/api/service/professionals/201/agenda",
+					"host": [
+						"{{catalogo}}"
+					],
+					"path": [
+						"api",
+						"service",
+						"professionals",
+						"201",
+						"agenda"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{userToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}
