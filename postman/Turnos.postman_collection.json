@@ -1,0 +1,2612 @@
+{
+	"info": {
+		"_postman_id": "0a7097ff-ab8e-495b-aa7e-0d608d892a7e",
+		"name": "Turnos",
+		"description": "Pruebas del servicio de turnos (y, de paso, del backend entero: catálogo, cátedra y Kafka).\n\nEntorno: el mismo **Local** de la colección Catalogo (`turnos`, `catalogo`, `loginA`, `claveA`, `userToken`, `serviceToken`; `claveB` también, si no se completa en la colección). La colección agrega sola `userTokenB`.\n\nCorrer con el **Runner** en orden: la carpeta 3 depende de la 2 y la 4 de la 3. La carpeta 3 crea, confirma y cancela una reserva REAL en la cátedra (profesional 202, turno lejano, teléfono ficticio).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "0. Salud",
+			"item": [
+				{
+					"name": "Turnos arriba",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 y UP\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().status).to.eql(\"UP\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/management/health/readiness",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"management",
+								"health",
+								"readiness"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Catálogo arriba",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 y UP\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().status).to.eql(\"UP\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{catalogo}}/management/health/readiness",
+							"host": [
+								"{{catalogo}}"
+							],
+							"path": [
+								"management",
+								"health",
+								"readiness"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "El mismo chequeo que usa el healthcheck del Compose. No depende de Kafka ni de la cátedra."
+		},
+		{
+			"name": "1. Usuarios (CU-01, CU-02)",
+			"item": [
+				{
+					"name": "Registrar usuario B (CU-01)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"201 (creado) o 400 porque ya existía\", () => {",
+									"    if (pm.response.code === 201) return;",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().message).to.be.oneOf([\"error.userexists\", \"error.emailexists\"]);",
+									"});",
+									"pm.test(\"No devuelve la contraseña\", () => pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get(\"claveB\")));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"login\": \"{{loginB}}\",\n  \"password\": \"{{claveB}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"{{loginB}}@example.com\",\n  \"langKey\": \"es\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/register",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"register"
+							]
+						},
+						"description": "Crea el segundo usuario, el que se usa para probar que nadie ve ni toca procesos ajenos. La segunda vez da 400 porque ya existe, y está bien."
+					},
+					"response": []
+				},
+				{
+					"name": "Login A (CU-02)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con id_token\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().id_token).to.be.a(\"string\").and.not.empty;",
+									"});",
+									"pm.environment.set(\"userToken\", pm.response.json().id_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"username\": \"{{loginA}}\", \"password\": \"{{claveA}}\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/authenticate",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"authenticate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login B (CU-02)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con id_token\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().id_token).to.be.a(\"string\").and.not.empty;",
+									"});",
+									"pm.environment.set(\"userTokenB\", pm.response.json().id_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"username\": \"{{loginB}}\", \"password\": \"{{claveB}}\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/authenticate",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"authenticate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login con clave incorrecta (CU-02 → 401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"401\", () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"username\": \"{{loginA}}\", \"password\": \"clave-incorrecta\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/authenticate",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"authenticate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mi cuenta (A)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con el login y los roles\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const c = pm.response.json();",
+									"    pm.expect(c.login).to.eql(pm.variables.get(\"loginA\"));",
+									"    pm.expect(c.authorities).to.include(\"ROLE_USER\");",
+									"});",
+									"pm.test(\"A es admin (lo necesita la carpeta 4)\", () => pm.expect(pm.response.json().authorities).to.include(\"ROLE_ADMIN\"));",
+									"pm.collectionVariables.set(\"userIdA\", pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/account",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"account"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Registro y login son los de JHipster (ADR 0003). Turnos es el dueño de los usuarios y el único que emite el JWT de usuario."
+		},
+		{
+			"name": "2. Disponibilidad (CU-03)",
+			"item": [
+				{
+					"name": "Turnos disponibles",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Rango de 7 días cerca del final del horizonte (hoy + 60), en la hora local de la PC.",
+									"const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+									"const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+									"pm.collectionVariables.set(\"desde\", dia(54));",
+									"pm.collectionVariables.set(\"hasta\", dia(60));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con los 7 días del rango, en orden\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const r = pm.response.json();",
+									"    pm.expect(r.days).to.have.lengthOf(7);",
+									"    pm.expect(r.days[0].date).to.eql(pm.collectionVariables.get(\"desde\"));",
+									"    pm.expect(r.days[6].date).to.eql(pm.collectionVariables.get(\"hasta\"));",
+									"    pm.expect(r.professional.id).to.eql(Number(pm.collectionVariables.get(\"profesional\")));",
+									"});",
+									"pm.test(\"Las horas vienen como HH:mm:ss\", () => {",
+									"    pm.response.json().days.forEach(d => d.slots.forEach(s => pm.expect(s.startTime).to.match(/^\\d{2}:\\d{2}:\\d{2}$/)));",
+									"});",
+									"// Estado de cada día (DPT-25, issue #19 de turnos): dice por qué un día tiene o no turnos.",
+									"const ESTADOS = [\"NO_SCHEDULE\", \"DAY_OVER\", \"FULLY_BOOKED\", \"AVAILABLE\"];",
+									"pm.test(\"Cada día trae su estado, antes de los turnos\", () => {",
+									"    pm.response.json().days.forEach(d => {",
+									"        pm.expect(d.status, d.date).to.be.oneOf(ESTADOS);",
+									"        pm.expect(Object.keys(d), d.date).to.eql([\"date\", \"status\", \"slots\"]);",
+									"    });",
+									"});",
+									"pm.test(\"AVAILABLE si y solo si el día tiene turnos\", () => {",
+									"    pm.response.json().days.forEach(d => pm.expect(d.status === \"AVAILABLE\", d.date).to.eql(d.slots.length > 0));",
+									"});",
+									"pm.test(\"Un día sin atención dice NO_SCHEDULE (el 202 atiende solo martes y jueves)\", () => {",
+									"    pm.expect(pm.response.json().days.some(d => d.status === \"NO_SCHEDULE\")).to.be.true;",
+									"});",
+									"pm.test(\"Lejos de hoy no hay DAY_OVER\", () => {",
+									"    pm.response.json().days.forEach(d => pm.expect(d.status, d.date).to.not.eql(\"DAY_OVER\"));",
+									"});",
+									"// Los dos últimos turnos libres del rango (lo más lejos posible).",
+									"const libres = pm.response.json().days.flatMap(d => d.slots.map(s => ({ date: d.date, startTime: s.startTime.substring(0, 5) })));",
+									"pm.test(\"Hay al menos dos turnos libres para reservar\", () => pm.expect(libres.length).to.be.at.least(2));",
+									"if (libres.length >= 2) {",
+									"    const [otro, elegido] = libres.slice(-2);",
+									"    pm.collectionVariables.set(\"turnoFecha\", elegido.date);",
+									"    pm.collectionVariables.set(\"turnoHora\", elegido.startTime);",
+									"    pm.collectionVariables.set(\"turnoFecha2\", otro.date);",
+									"    pm.collectionVariables.set(\"turnoHora2\", otro.startTime);",
+									"    console.log(`Turno elegido: ${elegido.date} ${elegido.startTime}`);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/{{profesional}}/availability?from={{desde}}&to={{hasta}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"{{profesional}}",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{desde}}"
+								},
+								{
+									"key": "to",
+									"value": "{{hasta}}"
+								}
+							]
+						},
+						"description": "Agenda vigente del catálogo (con el token de servicio) − turnos que ya empezaron − ocupaciones de la cátedra. Cada día trae su estado (NO_SCHEDULE, DAY_OVER, FULLY_BOOKED o AVAILABLE, issue #19 de turnos). Guarda dos turnos libres para la carpeta 3."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Reserva de punta a punta (CU-04 a CU-10)",
+			"item": [
+				{
+					"name": "Iniciar reserva (CU-04)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set(\"intentos\", 0);",
+									"if (pm.response.code === 409 && pm.response.json().code === \"RESERVATION_IN_PROGRESS\") {",
+									"    console.log(\"A ya tiene un proceso en curso: \" + pm.response.json().processId + \". Esperá a que venza (CU-11 lo cierra) o terminalo.\");",
+									"}",
+									"pm.test(\"202 con el proceso iniciado\", () => {",
+									"    pm.response.to.have.status(202);",
+									"    const p = pm.response.json();",
+									"    pm.expect(p.id).to.match(/^[0-9a-f-]{36}$/);",
+									"    pm.expect(p.status).to.be.oneOf([\"HOLD_CREATED\", \"WAITING_FOR_PHONE_REQUEST\", \"PHONE_REQUESTED\"]);",
+									"    pm.expect(p.expiresAt).to.be.a(\"string\");",
+									"    pm.expect(p.appointment.date).to.eql(pm.collectionVariables.get(\"turnoFecha\"));",
+									"});",
+									"pm.test(\"No expone los IDs de la cátedra\", () => {",
+									"    const p = pm.response.json();",
+									"    pm.expect(p).to.not.have.any.keys(\"holdId\", \"reservationProcessId\", \"reservationId\");",
+									"});",
+									"if (pm.response.code === 202) pm.collectionVariables.set(\"processId\", pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"professionalId\": {{profesional}},\n  \"date\": \"{{turnoFecha}}\",\n  \"startTime\": \"{{turnoHora}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						},
+						"description": "Una sola acción del usuario: turnos pide la agenda al catálogo, guarda CREATING_HOLD, crea el hold en la cátedra, guarda HOLD_CREATED, confirma y guarda WAITING_FOR_PHONE_REQUEST. CREA UN HOLD REAL EN LA CÁTEDRA."
+					},
+					"response": []
+				},
+				{
+					"name": "Repetir la misma reserva (CU-04 → 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con el mismo proceso\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"processId\"));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"professionalId\": {{profesional}},\n  \"date\": \"{{turnoFecha}}\",\n  \"startTime\": \"{{turnoHora}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						},
+						"description": "Doble toque o respuesta perdida: devuelve el mismo proceso sin crear nada."
+					},
+					"response": []
+				},
+				{
+					"name": "Otro turno con una en curso (CU-04 → 409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"409 RESERVATION_IN_PROGRESS\", () => {",
+									"    pm.response.to.have.status(409);",
+									"    pm.expect(pm.response.json().code).to.eql(\"RESERVATION_IN_PROGRESS\");",
+									"});",
+									"",
+									"pm.test(\"Trae el id del proceso en curso\", () => pm.expect(pm.response.json().processId).to.eql(pm.collectionVariables.get(\"processId\")));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"professionalId\": {{profesional}},\n  \"date\": \"{{turnoFecha2}}\",\n  \"startTime\": \"{{turnoHora2}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						},
+						"description": "Un usuario no puede tener dos reservas en curso (DPT-17)."
+					},
+					"response": []
+				},
+				{
+					"name": "El turno tomado ya no aparece (CU-03)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 sin el turno retenido (la cátedra lo informa HELD)\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const horas = pm.response.json().days[0].slots.map(s => s.startTime);",
+									"    pm.expect(horas).to.not.include(pm.collectionVariables.get(\"turnoHora\") + \":00\");",
+									"});",
+									"pm.test(\"El estado del día es coherente con sus turnos\", () => {",
+									"    const d = pm.response.json().days[0];",
+									"    pm.expect(d.status).to.be.oneOf(d.slots.length > 0 ? [\"AVAILABLE\"] : [\"FULLY_BOOKED\"]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/{{profesional}}/availability?from={{turnoFecha}}&to={{turnoFecha}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"{{profesional}}",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{turnoFecha}}"
+								},
+								{
+									"key": "to",
+									"value": "{{turnoFecha}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Esperar el pedido de teléfono (CU-05 vía CU-08)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Si es un reintento del sondeo, espera 2 s antes de mandar (como la app, DPT-04).",
+									"if (Number(pm.collectionVariables.get(\"intentos\") || 0) > 0) {",
+									"    setTimeout(() => {}, 2000);",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Sondeo: en el Runner repite este pedido cada 2 s hasta ver el estado esperado.",
+									"// Con \"Send\" a mano, volvé a tocar Send hasta que pase.",
+									"const LISTOS = [\"PHONE_REQUESTED\", \"CONFIRMED\", \"CANCELLED\", \"EXPIRED\", \"INVALID\", \"FAILED\"];",
+									"const MAXIMO = 15;",
+									"const intento = Number(pm.collectionVariables.get(\"intentos\") || 0) + 1;",
+									"const estado = pm.response.code === 200 ? pm.response.json().status : null;",
+									"if (!LISTOS.includes(estado) && intento < MAXIMO) {",
+									"    pm.collectionVariables.set(\"intentos\", intento);",
+									"    console.log(`Intento ${intento}: ${estado}, sigo esperando`);",
+									"    pm.execution.setNextRequest(pm.info.requestName);",
+									"} else {",
+									"    pm.collectionVariables.set(\"intentos\", 0);",
+									"    console.log(`Estado final del sondeo: ${estado} (intento ${intento})`);",
+									"",
+									"    pm.test(\"200 en PHONE_REQUESTED, con el mensaje de la cátedra\", () => {",
+									"        pm.response.to.have.status(200);",
+									"        pm.expect(estado).to.eql(\"PHONE_REQUESTED\");",
+									"        pm.expect(pm.response.json()).to.have.property(\"phoneRequest\");",
+									"    });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}"
+							]
+						},
+						"description": "El pedido de teléfono llega por Kafka (AdditionalInformationRequested). La app no lo ve: consulta el estado cada 2 s."
+					},
+					"response": []
+				},
+				{
+					"name": "Cancelar antes de confirmar (CU-10 → 409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"409 RESERVATION_NOT_CANCELLABLE\", () => {",
+									"    pm.response.to.have.status(409);",
+									"    pm.expect(pm.response.json().code).to.eql(\"RESERVATION_NOT_CANCELLABLE\");",
+									"});",
+									"",
+									"pm.test(\"Trae el estado local en processStatus\", () => pm.expect(pm.response.json().processStatus).to.eql(\"PHONE_REQUESTED\"));",
+									"pm.test(\"Una sola clave status: la del 409 (issue #19 de turnos)\", () => {",
+									"    pm.expect((pm.response.text().match(/\"status\"\\s*:/g) || []).length).to.eql(1);",
+									"    pm.expect(pm.response.json().status).to.eql(409);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/cancel",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"cancel"
+							]
+						},
+						"description": "Solo se cancelan reservas confirmadas."
+					},
+					"response": []
+				},
+				{
+					"name": "Teléfono sin el campo (CU-06 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 VALIDATION_ERROR\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/phone",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"phone"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Teléfono inválido (CU-06 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 INVALID_PHONE_NUMBER\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"INVALID_PHONE_NUMBER\");",
+									"});",
+									"",
+									"pm.test(\"No repite el valor recibido\", () => pm.expect(pm.response.json().detail || \"\").to.not.include(\"12ab\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"phoneNumber\": \"12ab\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/phone",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"phone"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Teléfono de B en el proceso de A (CU-06 → 404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"404 RESERVATION_PROCESS_NOT_FOUND\", () => {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().code).to.eql(\"RESERVATION_PROCESS_NOT_FOUND\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"phoneNumber\": \"+54 9 261 000-0000\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/phone",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"phone"
+							]
+						},
+						"description": "Un proceso ajeno responde igual que uno que no existe (DPT-19): B no puede ni saber que existe."
+					},
+					"response": []
+				},
+				{
+					"name": "Informar teléfono (CU-06)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set(\"intentos\", 0);",
+									"pm.test(\"202 en PHONE_SUBMITTED (o más avanzado)\", () => {",
+									"    pm.response.to.have.status(202);",
+									"    pm.expect(pm.response.json().status).to.be.oneOf([\"PHONE_SUBMITTED\", \"CONFIRMED\"]);",
+									"});",
+									"pm.test(\"El teléfono no vuelve en la respuesta\", () => pm.expect(pm.response.text()).to.not.include(\"2610000000\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"phoneNumber\": \"+54 9 261 000-0000\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/phone",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"phone"
+							]
+						},
+						"description": "Publica AdditionalInformationSubmitted en el topic de teléfono (clave = reservationProcessId) y espera la confirmación del broker antes de responder. Teléfono ficticio."
+					},
+					"response": []
+				},
+				{
+					"name": "Teléfono repetido (CU-06 → 409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"409: ya enviado, o ya confirmado si la cátedra fue rápida\", () => {",
+									"    pm.response.to.have.status(409);",
+									"    pm.expect(pm.response.json().code).to.be.oneOf([\"PHONE_ALREADY_SUBMITTED\", \"RESERVATION_PROCESS_CLOSED\"]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"phoneNumber\": \"+54 9 261 000-0000\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/phone",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"phone"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Esperar el resultado (CU-07 vía CU-08)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Si es un reintento del sondeo, espera 2 s antes de mandar (como la app, DPT-04).",
+									"if (Number(pm.collectionVariables.get(\"intentos\") || 0) > 0) {",
+									"    setTimeout(() => {}, 2000);",
+									"}"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Sondeo: en el Runner repite este pedido cada 2 s hasta ver el estado esperado.",
+									"// Con \"Send\" a mano, volvé a tocar Send hasta que pase.",
+									"const LISTOS = [\"CONFIRMED\", \"CANCELLED\", \"EXPIRED\", \"INVALID\", \"FAILED\", \"PHONE_REJECTED\"];",
+									"const MAXIMO = 30;",
+									"const intento = Number(pm.collectionVariables.get(\"intentos\") || 0) + 1;",
+									"const estado = pm.response.code === 200 ? pm.response.json().status : null;",
+									"if (!LISTOS.includes(estado) && intento < MAXIMO) {",
+									"    pm.collectionVariables.set(\"intentos\", intento);",
+									"    console.log(`Intento ${intento}: ${estado}, sigo esperando`);",
+									"    pm.execution.setNextRequest(pm.info.requestName);",
+									"} else {",
+									"    pm.collectionVariables.set(\"intentos\", 0);",
+									"    console.log(`Estado final del sondeo: ${estado} (intento ${intento})`);",
+									"",
+									"    pm.test(\"200 en CONFIRMED, con confirmedAt\", () => {",
+									"        pm.response.to.have.status(200);",
+									"        pm.expect(estado).to.eql(\"CONFIRMED\");",
+									"        pm.expect(pm.response.json().confirmation.confirmedAt).to.be.a(\"string\");",
+									"    });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}"
+							]
+						},
+						"description": "El resultado llega por Kafka (AppointmentConfirmed). En la comprobación del #12 tardó unos 2,5 s."
+					},
+					"response": []
+				},
+				{
+					"name": "Estado del proceso de A visto por B (CU-08 → 404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"404 RESERVATION_PROCESS_NOT_FOUND\", () => {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().code).to.eql(\"RESERVATION_PROCESS_NOT_FOUND\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mis reservas (CU-09)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con la página y catedraUpToDate\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const r = pm.response.json();",
+									"    pm.expect(r).to.include.keys(\"page\", \"size\", \"totalElements\", \"totalPages\", \"catedraUpToDate\", \"processes\");",
+									"    pm.expect(r.catedraUpToDate).to.eql(true);",
+									"});",
+									"pm.test(\"Está la reserva recién confirmada\", () => {",
+									"    const p = pm.response.json().processes.find(x => x.id === pm.collectionVariables.get(\"processId\"));",
+									"    pm.expect(p, \"el proceso no está en la primera página\").to.exist;",
+									"    pm.expect(p.status).to.eql(\"CONFIRMED\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes?page=0&size=20",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						},
+						"description": "Lista la tabla local del dueño y, si algún proceso puede cambiar, converge con GET /api/appointments de la cátedra."
+					},
+					"response": []
+				},
+				{
+					"name": "Mis reservas confirmadas (CU-09 con filtro)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 y solo CONFIRMED (o CANCELLED si la cátedra la canceló: el filtro va antes de converger)\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.response.json().processes.forEach(p => pm.expect(p.status).to.be.oneOf([\"CONFIRMED\", \"CANCELLED\"]));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes?status=CONFIRMED&page=0&size=20",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "CONFIRMED"
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mis reservas de B (aislamiento)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 sin el proceso de A\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const ids = pm.response.json().processes.map(p => p.id);",
+									"    pm.expect(ids).to.not.include(pm.collectionVariables.get(\"processId\"));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "B intenta cancelar la de A (CU-10 → 404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"404 RESERVATION_PROCESS_NOT_FOUND\", () => {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().code).to.eql(\"RESERVATION_PROCESS_NOT_FOUND\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/cancel",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"cancel"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Motivo demasiado largo (CU-10 → 400)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set(\"motivoLargo\", \"x\".repeat(501));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 VALIDATION_ERROR\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"reason\": \"{{motivoLargo}}\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/cancel",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"cancel"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancelar reserva (CU-10)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 en CANCELLED con cancelledAt\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const p = pm.response.json();",
+									"    pm.expect(p.status).to.eql(\"CANCELLED\");",
+									"    pm.expect(p.cancellation.cancelledAt).to.be.a(\"string\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"reason\": \"Prueba de Postman\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/cancel",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"cancel"
+							]
+						},
+						"description": "POST /api/appointments/{id}/cancel en la cátedra y después guarda CANCELLED. Deja libre el turno."
+					},
+					"response": []
+				},
+				{
+					"name": "Cancelar otra vez (CU-10 idempotente)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 en CANCELLED\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.json().status).to.eql(\"CANCELLED\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/cancel",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"cancel"
+							]
+						},
+						"description": "Ya cancelada: 200 sin volver a llamar a la cátedra."
+					},
+					"response": []
+				},
+				{
+					"name": "Teléfono a un proceso cerrado (CU-06 → 409)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"409 RESERVATION_PROCESS_CLOSED\", () => {",
+									"    pm.response.to.have.status(409);",
+									"    pm.expect(pm.response.json().code).to.eql(\"RESERVATION_PROCESS_CLOSED\");",
+									"});",
+									"",
+									"pm.test(\"Trae el estado actual en processStatus\", () => pm.expect(pm.response.json().processStatus).to.eql(\"CANCELLED\"));",
+									"pm.test(\"Una sola clave status: la del 409 (issue #19 de turnos)\", () => {",
+									"    pm.expect((pm.response.text().match(/\"status\"\\s*:/g) || []).length).to.eql(1);",
+									"    pm.expect(pm.response.json().status).to.eql(409);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"phoneNumber\": \"+54 9 261 000-0000\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{processId}}/phone",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{processId}}",
+								"phone"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "El turno vuelve a estar libre (CU-03)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con el turno otra vez disponible\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const horas = pm.response.json().days[0].slots.map(s => s.startTime);",
+									"    pm.expect(horas).to.include(pm.collectionVariables.get(\"turnoHora\") + \":00\");",
+									"    pm.expect(pm.response.json().days[0].status).to.eql(\"AVAILABLE\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/{{profesional}}/availability?from={{turnoFecha}}&to={{turnoFecha}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"{{profesional}}",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{turnoFecha}}"
+								},
+								{
+									"key": "to",
+									"value": "{{turnoFecha}}"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Flujo completo contra la cátedra real (necesita ZeroTier, el catálogo en el 8081 y Kafka). Correr en el Runner: los sondeos se repiten solos."
+		},
+		{
+			"name": "4. Administración (CU-12)",
+			"item": [
+				{
+					"name": "Procesos de A (admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 y todos son de A\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    pm.response.json().processes.forEach(p => pm.expect(p.owner.userId).to.eql(Number(pm.collectionVariables.get(\"userIdA\"))));",
+									"});",
+									"pm.test(\"Sin datos personales: ni teléfono ni texto del motivo\", () => {",
+									"    pm.expect(pm.response.text()).to.not.include(\"phoneNumber\");",
+									"    pm.expect(pm.response.text()).to.not.include(\"Prueba de Postman\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/admin/reservation-processes?userId={{userIdA}}&size=5",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"reservation-processes"
+							],
+							"query": [
+								{
+									"key": "userId",
+									"value": "{{userIdA}}"
+								},
+								{
+									"key": "size",
+									"value": "5"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Detalle de un proceso (admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"200 con los IDs de integración\", () => {",
+									"    pm.response.to.have.status(200);",
+									"    const p = pm.response.json();",
+									"    pm.expect(p.integration.holdId).to.be.a(\"string\");",
+									"    pm.expect(p.integration.reservationProcessId).to.be.a(\"string\");",
+									"    pm.expect(p.cancellation.withReason).to.eql(true);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/admin/reservation-processes/{{processId}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"reservation-processes",
+								"{{processId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Usuario común en admin (→ 403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"403\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/admin/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"reservation-processes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Filtro inválido (admin → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 VALIDATION_ERROR\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/admin/reservation-processes?userId=0",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"admin",
+								"reservation-processes"
+							],
+							"query": [
+								{
+									"key": "userId",
+									"value": "0"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Solo lectura y solo datos locales. A tiene que ser un usuario con ROLE_ADMIN."
+		},
+		{
+			"name": "5. Errores",
+			"item": [
+				{
+					"name": "Sin token (→ 401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"401\", () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Token inválido (→ 401)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set(\"tokenRoto\", \"esto.no.es-un-jwt\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"401\", () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenRoto}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Token de servicio en turnos (→ 403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (!pm.environment.get(\"serviceToken\")) {",
+									"    pm.test.skip(\"403 (no hay serviceToken en el entorno)\", () => {});",
+									"} else {",
+									"    pm.test(\"403\", () => pm.response.to.have.status(403));",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{serviceToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						},
+						"description": "Usa el serviceToken del entorno (el de la colección del catálogo). Si está vacío, se saltea."
+					},
+					"response": []
+				},
+				{
+					"name": "Rango invertido (CU-03 → 400)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+									"const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+									"pm.collectionVariables.set(\"manana\", dia(1));",
+									"pm.collectionVariables.set(\"enOchoDias\", dia(8));",
+									"pm.collectionVariables.set(\"pasadoHorizonte\", dia(61));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 INVALID_DATE_RANGE\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"INVALID_DATE_RANGE\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/{{profesional}}/availability?from={{enOchoDias}}&to={{manana}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"{{profesional}}",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{enOchoDias}}"
+								},
+								{
+									"key": "to",
+									"value": "{{manana}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Más de 7 días (CU-03 → 400)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+									"const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+									"pm.collectionVariables.set(\"manana\", dia(1));",
+									"pm.collectionVariables.set(\"enOchoDias\", dia(8));",
+									"pm.collectionVariables.set(\"pasadoHorizonte\", dia(61));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 INVALID_DATE_RANGE\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"INVALID_DATE_RANGE\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/{{profesional}}/availability?from={{manana}}&to={{enOchoDias}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"{{profesional}}",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{manana}}"
+								},
+								{
+									"key": "to",
+									"value": "{{enOchoDias}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pasado el horizonte de 60 días (CU-03 → 400)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+									"const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+									"pm.collectionVariables.set(\"manana\", dia(1));",
+									"pm.collectionVariables.set(\"enOchoDias\", dia(8));",
+									"pm.collectionVariables.set(\"pasadoHorizonte\", dia(61));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 INVALID_DATE_RANGE\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"INVALID_DATE_RANGE\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/{{profesional}}/availability?from={{pasadoHorizonte}}&to={{pasadoHorizonte}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"{{profesional}}",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{pasadoHorizonte}}"
+								},
+								{
+									"key": "to",
+									"value": "{{pasadoHorizonte}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Falta 'to' (CU-03 → 400)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+									"const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+									"pm.collectionVariables.set(\"manana\", dia(1));",
+									"pm.collectionVariables.set(\"enOchoDias\", dia(8));",
+									"pm.collectionVariables.set(\"pasadoHorizonte\", dia(61));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 VALIDATION_ERROR\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/{{profesional}}/availability?from={{manana}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"{{profesional}}",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{manana}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Profesional inexistente (CU-03 → 404)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+									"const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+									"pm.collectionVariables.set(\"manana\", dia(1));",
+									"pm.collectionVariables.set(\"enOchoDias\", dia(8));",
+									"pm.collectionVariables.set(\"pasadoHorizonte\", dia(61));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"404 PROFESSIONAL_NOT_FOUND\", () => {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().code).to.eql(\"PROFESSIONAL_NOT_FOUND\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/999999/availability?from={{manana}}&to={{manana}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"999999",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{manana}}"
+								},
+								{
+									"key": "to",
+									"value": "{{manana}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Profesional no numérico (CU-03 → 400)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+									"const dia = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+									"pm.collectionVariables.set(\"manana\", dia(1));",
+									"pm.collectionVariables.set(\"enOchoDias\", dia(8));",
+									"pm.collectionVariables.set(\"pasadoHorizonte\", dia(61));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400\", () => pm.response.to.have.status(400));",
+									"",
+									"pm.test(\"El detail nombra el parámetro, no el valor\", () => pm.expect(pm.response.json().detail).to.not.include(\"abc\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/professionals/abc/availability?from={{manana}}&to={{manana}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"professionals",
+								"abc",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "{{manana}}"
+								},
+								{
+									"key": "to",
+									"value": "{{manana}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reserva sin campos (CU-04 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 VALIDATION_ERROR\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\");",
+									"});",
+									"",
+									"pm.test(\"Un fieldError por campo\", () => pm.expect(pm.response.json().fieldErrors).to.have.lengthOf(3));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reserva en fecha pasada (CU-04 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 INVALID_DATE_RANGE\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"INVALID_DATE_RANGE\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"professionalId\": {{profesional}}, \"date\": \"2020-01-06\", \"startTime\": \"10:00\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Hora con segundos (CU-04 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 INVALID_SLOT\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"INVALID_SLOT\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"professionalId\": {{profesional}}, \"date\": \"{{desde}}\", \"startTime\": \"10:00:30\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						},
+						"description": "La cátedra recibe la hora del hold como HH:mm."
+					},
+					"response": []
+				},
+				{
+					"name": "Turno fuera de la agenda (CU-04 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 INVALID_SLOT\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"INVALID_SLOT\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"professionalId\": {{profesional}}, \"date\": \"{{desde}}\", \"startTime\": \"03:17\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						},
+						"description": "Lo rechaza turnos con la agenda del catálogo, antes de crear el hold."
+					},
+					"response": []
+				},
+				{
+					"name": "Profesional inexistente (CU-04 → 404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"404 PROFESSIONAL_NOT_FOUND\", () => {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().code).to.eql(\"PROFESSIONAL_NOT_FOUND\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{userTokenB}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"professionalId\": 999999, \"date\": \"{{desde}}\", \"startTime\": \"10:00\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Proceso inexistente (CU-08 → 404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"404 RESERVATION_PROCESS_NOT_FOUND\", () => {",
+									"    pm.response.to.have.status(404);",
+									"    pm.expect(pm.response.json().code).to.eql(\"RESERVATION_PROCESS_NOT_FOUND\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/{{$guid}}",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"{{$guid}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Id que no es UUID (CU-08 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes/123",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes",
+								"123"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Estado desconocido (CU-09 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 VALIDATION_ERROR\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes?status=NO_EXISTE",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "NO_EXISTE"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Página demasiado grande (CU-09 → 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"400 VALIDATION_ERROR\", () => {",
+									"    pm.response.to.have.status(400);",
+									"    pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{turnos}}/api/reservation-processes?size=51",
+							"host": [
+								"{{turnos}}"
+							],
+							"path": [
+								"api",
+								"reservation-processes"
+							],
+							"query": [
+								{
+									"key": "size",
+									"value": "51"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Ninguno crea nada. Los de CU-04 usan al usuario B, que no tiene reservas en curso."
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{userToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Chequeo común a todos los pedidos: un error de negocio viene en problem+json (DPT-18).",
+					"const c = pm.response.code;",
+					"if (c >= 400 && c !== 401 && c !== 403) {",
+					"    pm.test(\"[común] El error viene en application/problem+json\", () => {",
+					"        pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/problem+json\");",
+					"    });",
+					"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "profesional",
+			"value": "202"
+		},
+		{
+			"key": "loginB",
+			"value": "postman.b"
+		},
+		{
+			"key": "claveB",
+			"value": ""
+		},
+		{
+			"key": "desde",
+			"value": ""
+		},
+		{
+			"key": "hasta",
+			"value": ""
+		},
+		{
+			"key": "turnoFecha",
+			"value": ""
+		},
+		{
+			"key": "turnoHora",
+			"value": ""
+		},
+		{
+			"key": "turnoFecha2",
+			"value": ""
+		},
+		{
+			"key": "turnoHora2",
+			"value": ""
+		},
+		{
+			"key": "processId",
+			"value": ""
+		},
+		{
+			"key": "userIdA",
+			"value": ""
+		},
+		{
+			"key": "intentos",
+			"value": "0"
+		},
+		{
+			"key": "motivoLargo",
+			"value": ""
+		},
+		{
+			"key": "tokenRoto",
+			"value": ""
+		},
+		{
+			"key": "manana",
+			"value": ""
+		},
+		{
+			"key": "enOchoDias",
+			"value": ""
+		},
+		{
+			"key": "pasadoHorizonte",
+			"value": ""
+		}
+	]
+}
