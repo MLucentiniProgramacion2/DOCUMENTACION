@@ -39,11 +39,13 @@ Máximo Lucentini · Ver también el [plan de trabajo](PLAN_DE_TRABAJO.md)
 
 ## Etapa 4 · App KMP, robustez y documentación
 
+El plan ubicaba esta etapa entre el 22/11 y el 27/11. Estas son las fechas reales, las del merge de cada pull request.
+
 | Fecha | Día | Tarea |
 | --- | --- | --- |
-| 22/11 | Dom | App: proyecto base, conexión con los servicios, registro y login |
-| 23/11 | Lun | App: búsqueda de profesionales con filtros y categorías |
-| 24/11 | Mar | App: disponibilidad, reserva con ingreso del teléfono y estado del proceso |
-| 25/11 | Mié | App: mis reservas y cancelación. Timeouts, reintentos limitados y comportamiento ante caídas |
-| 26/11 | Jue | Documentación general en DOCUMENTACION (diagrama de arquitectura, seguridad y ejecución del sistema completo) y README final de cada repositorio |
-| 27/11 | Vie | Pruebas de punta a punta de todas las evidencias del enunciado |
+| 4/12 | Vie | App: casos de uso (CU-01 a CU-11). Turnos: estado de cada día en la disponibilidad, `processStatus` en los `409` y `closing.message`, para la app |
+| 5/12 | Sáb | App: casos de uso con el contrato nuevo de la disponibilidad y de los `409`. Catálogo: tokens de servicio de hasta 24 horas, y su contrato en DOCUMENTACION |
+| 6/12 | Dom | App: proyecto base, núcleo de red, registro, inicio de sesión y cuenta |
+| 7/12 | Lun | App: búsqueda de profesionales |
+| 8/12 | Mar | App: disponibilidad, reserva, seguimiento y teléfono; mis reservas, cancelación y estado del catálogo |
+| 9/12 | Mié | Cierre: documentación general en DOCUMENTACION (arquitectura, seguridad, ejecución y evidencias), README final de cada repositorio y verificación del sistema completo |

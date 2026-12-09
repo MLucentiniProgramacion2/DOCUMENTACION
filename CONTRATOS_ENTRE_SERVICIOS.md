@@ -142,20 +142,23 @@ y un token de usuario robado no sirve para el endpoint de servicio.
 | --- | --- | --- |
 | `sub` | `turnos-service` | — |
 | `iss` | `turnos-service` | sí, igual |
-| `aud` | `["catalogo-service"]` | sí, que lo contenga |
+| `aud` | `catalogo-service` (ver la nota) | sí, que lo contenga |
 | `auth` | `ROLE_SERVICE` | sí, y **ningún rol de usuario** (`ROLE_USER`, `ROLE_ADMIN`) |
 | `iat` | el instante de emisión | sí, presente y a lo sumo 60 s en el futuro |
 | `exp` | `iat` + la vida configurada (5 min por defecto) | sí, presente, y `exp − iat` de hasta 24 horas |
 
+- **El `aud` en el token:** un `aud` de un solo valor viaja como texto, `"aud":"catalogo-service"`, porque así
+  lo escribe Nimbus (ADR 0005 de turnos); el JWT lo permite igual que una lista. El catálogo lo lee como lista
+  (`Jwt.getAudience()`), así que acepta las dos formas.
 - **Quién lo firma:** turnos (`ServiceTokenIssuer`), con HS512 y la **misma clave** que los tokens de usuario
   (`JWT_BASE64_SECRET`, en el entorno de los dos servicios, nunca en el código). Uno nuevo por pedido: firmar
   cuesta unos 12 µs, contra cientos de milisegundos de red.
 - **Vida:** en turnos, configurable con `SERVICE_TOKEN_LIFETIME` (por defecto 5 min), validada al arrancar
   entre 30 s y 5 min: con más de 5 minutos, turnos no arranca. El catálogo acepta hasta **24 horas** (catálogo
   #40, ADR 0007): el margen es para poder probar el endpoint de servicio a mano (Postman, curl) sin firmar un
-  token cada 5 minutos, acordado con el profesor. Lo que emite turnos siempre entra; con más de 24 horas, el
-  catálogo responde `403`. Lo que se resigna: un token de servicio copiado sirve hasta 24 horas en vez de 5
-  minutos; la firma, el `aud`, el `iss` y el rol siguen limitándolo al endpoint de servicio.
+  token cada 5 minutos. Lo que emite turnos siempre entra; con más de 24 horas, el catálogo responde `403`. Lo que
+  se resigna: un token de servicio copiado sirve hasta 24 horas en vez de 5 minutos; la firma, el `aud`, el `iss` y
+  el rol siguen limitándolo al endpoint de servicio.
 - **Qué valida el catálogo:** primero el decoder (firma, vigencia y que traiga `exp`; si no, `401`); después la
   regla del endpoint (`ServiceTokenAuthorizationManager`: rol, `aud`, `iss` y vida acotada; si no, `403`). Las
   reglas de servicio son de **autorización** y no del decoder: puestas en el decoder darían `401` y además

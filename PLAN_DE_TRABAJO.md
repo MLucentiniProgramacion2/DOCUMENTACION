@@ -35,6 +35,7 @@ Implementar los 9 casos de uso del catálogo en arquitectura hexagonal.
 - Búsqueda local con filtros por categoría, nombre, estado habilitado y disponibilidad, y listado de categorías (CU-05, CU-06).
 - Agenda vigente para turnos, protegida con un token técnico de servicio (CU-07).
 - Sincronización manual y consulta del estado de sincronización (CU-08, CU-09).
+- Docker Compose con la base y el servicio, para levantar el catálogo con un solo comando.
 
 **Terminada cuando:** funcionan una inicialización por snapshot, una actualización incremental y una recuperación tras una discontinuidad, con sus tests.
 
@@ -50,6 +51,7 @@ Implementar en arquitectura hexagonal los casos de uso de turnos, para que un us
 - Estado de un proceso, y ver y cancelar las reservas propias sin acceso a las de otros usuarios (CU-08 a CU-10).
 - Retomar los procesos pendientes al reiniciar (CU-11).
 - Consulta administrativa de solo lectura (CU-12, opcional).
+- Docker Compose con la base y el servicio, que llega al catálogo por el host.
 
 **Terminada cuando:** se completan una reserva confirmada y otra que expira, y un evento duplicado o tardío no altera el estado final.
 
